@@ -12,4 +12,23 @@ TheResearcher is a planned web application that turns a question into a cited re
 | `evals/` | Repeatable questions and measured results |
 | `deploy/` | Container deployment configuration |
 
-The rebuild is in architecture review. Implementation directories will appear as their chapters begin.
+## Run locally
+
+Use Python 3.12+ and Node.js 22.12+ with npm. From the repository root, start FastAPI in one terminal.
+
+```sh
+cd backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Start React in another terminal from the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173 and look for **Connected** under **Local research API**. Use **Check connection** to repeat the request. The current chapter requires no database or provider keys.

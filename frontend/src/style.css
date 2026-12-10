@@ -1,0 +1,14 @@
+:root {
+  --paper: #f7f7f1;
+  --ink: #202823;
+  --accent: #204d82;
+  --line: #bac4be;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+main { max-width: 40rem; margin: 12vh auto; padding: 0 1.5rem; }
+h1 { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: -.05em; }
+section { border-top: 1px solid var(--line); padding-top: 1rem; }
+button { font: inherit; background: var(--accent); color: white; border: 0; border-radius: 8px; padding: .65rem 1rem; cursor: pointer; }
+button:disabled { opacity: .65; }
