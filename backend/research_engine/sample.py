@@ -1,4 +1,6 @@
 """Deterministic providers for a fictional library pilot."""
+import json
+
 from .providers import Source
 
 QUESTION = "What did the library learn from its evening-hours pilot?"
@@ -15,7 +17,11 @@ class SampleProviders:
         title, excerpt = PASSAGES[question]
         return [Source(title=title, excerpt=excerpt)]
 
-    async def generate(self, role, instruction, data):
+    async def count_input(self, role, instruction, data):
+        # Synthetic input units for offline budget checks.
+        return len((role + instruction + json.dumps(data)).encode())
+
+    async def generate(self, role, instruction, data, *, max_output_tokens=1024):
         if role == "planner":
             return {"questions": list(PASSAGES)}
         if role == "researcher":

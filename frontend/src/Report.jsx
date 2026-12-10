@@ -5,7 +5,7 @@ export default function Report({ report }) {
   const numbers = new Map(sources.map(([id], i) => [id, i + 1]));
   return <article>
     <h2>Research report</h2>
-    {!report.paragraphs.length && <p>The available sources did not support any findings.</p>}
+    {!report.paragraphs.length && <p>No reviewed findings are available.</p>}
     {report.paragraphs.map((paragraph, i) => <p key={i}>
       {paragraph.map(claim => <React.Fragment key={claim.source_id + claim.text}>
         {claim.text} <a href={`#source-${claim.source_id}`} aria-label={`Source ${numbers.get(claim.source_id)}`}>[{numbers.get(claim.source_id)}]</a>{" "}

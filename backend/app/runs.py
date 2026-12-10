@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import text
 
+from research_engine.limits import Limits
 from research_engine.sample import QUESTION, SampleProviders
 
 from .research import run_research
@@ -48,8 +49,22 @@ def create_sample_run(tasks: BackgroundTasks) -> Run:
     return run
 
 
+def reserve_daily_run(db, owner, limit):
+    admitted = db.scalar(text("""
+        INSERT INTO daily_research_usage (owner_id, day, runs)
+        VALUES (:owner, (now() AT TIME ZONE 'UTC')::date, 1)
+        ON CONFLICT (owner_id, day) DO UPDATE SET runs = daily_research_usage.runs + 1
+        WHERE daily_research_usage.runs < :limit
+        RETURNING runs
+    """), {"owner": owner, "limit": limit})
+    if admitted is None:
+        raise HTTPException(429, detail=f"Daily research limit of {limit} runs reached. Resets at midnight UTC.")
+
+
 def insert_run(request: RunRequest, status: str) -> Run:
     with engine.begin() as db:
+        if status == "researching":
+            reserve_daily_run(db, LOCAL_OWNER, Limits().daily_runs)
         row = db.execute(text("""
             INSERT INTO research_runs (id, owner_id, question, status)
             VALUES (:id, :owner, :question, :status)
@@ -87,7 +102,7 @@ def stream_events(
         """), {"id": run_id}).first()
     if cursor > (latest.sequence if latest else 0):
         raise HTTPException(400, detail="Event cursor is beyond the published stream")
-    if latest and cursor == latest.sequence and latest.event_type in ("run.completed", "run.failed"):
+    if latest and cursor == latest.sequence and latest.event_type in ("run.completed", "run.partial", "run.failed"):
         return Response(status_code=204)
     return StreamingResponse(frames(run_id, cursor), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

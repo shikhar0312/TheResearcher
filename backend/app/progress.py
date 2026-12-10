@@ -34,9 +34,9 @@ def record_event(run_id: UUID, sequence: int, stage: str, kind: str, payload: di
             "kind": kind,
             "payload": json.dumps(payload),
         })
-        if kind in ("run.completed", "run.failed"):
+        if kind in ("run.completed", "run.partial", "run.failed"):
             db.execute(text("UPDATE research_runs SET status = :status WHERE id = :id"),
-                       {"id": run_id, "status": "completed" if kind == "run.completed" else "failed"})
+                       {"id": run_id, "status": kind.removeprefix("run.")})
 
 
 async def scripted_progress(run_id: UUID):
@@ -62,6 +62,6 @@ async def frames(run_id: UUID, after: int):
             event = {"id": after, "run_id": str(run_id), "stage": row["stage"],
                      "type": row["event_type"], "payload": row["payload"]}
             yield f"id: {after}\ndata: {json.dumps(event)}\n\n"
-            if row["event_type"] in ("run.completed", "run.failed"):
+            if row["event_type"] in ("run.completed", "run.partial", "run.failed"):
                 return
         await asyncio.sleep(0.25)

@@ -10,10 +10,14 @@ async def write(question, approved, providers):
         "writer", 'Compose a concise report by selecting and ordering approved claim sentences into paragraphs. Return {"paragraphs":[[0,1],[2]]} using zero-based claim indices. Use only supplied indices.',
         {"question": question, "approved": approved},
     )
+    return render_report(approved, Outline.model_validate(output).paragraphs)
+
+
+def render_report(approved, groups):
     paragraphs = []
     sources = {}
     seen = set()
-    for group in Outline.model_validate(output).paragraphs:
+    for group in groups:
         paragraph = []
         for index in group:
             if index < 0 or index >= len(approved):

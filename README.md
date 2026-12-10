@@ -51,3 +51,11 @@ API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET
 Choose **Run library sample** on the local web page. The question and three fictional source passages are fixed so the result is reproducible. The LangGraph planner, concurrent researchers, critic and writer run locally using deterministic provider responses. Open a numbered citation to inspect its passage. The researcher proposes that membership doubled; the critic excludes that claim because the supplied passages do not support it.
 
 The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The public-facing run controls currently use local fixtures. Live provider execution is scheduled after search and token limits are implemented. Run the provider-contract and evidence tests from `backend/` with `uv run --locked python -m unittest discover -s tests`.
+
+## Local research limits
+
+The local sample allows 3 research runs per development user per UTC day. Each run has 5 search attempts and a 24,000-token reservation budget. Scripted progress demos and saved questions do not call providers or consume research admissions.
+
+Before each model attempt, the backend reserves input tokens plus a 1,024-token output allowance. The sample uses synthetic input counts. The Gemini adapter requests a model-specific input count and sends the output cap with the generation request. Reservations include unsuccessful attempts and measure reserved capacity, not actual billed usage.
+
+Transient failures allow two retries with backoff, an eight-second attempt timeout and a 35-second deadline per stage. A partial report identifies the problem and preserves available evidence. The daily counter and run creation commit together in PostgreSQL. These values are local test defaults pending approval for live use.

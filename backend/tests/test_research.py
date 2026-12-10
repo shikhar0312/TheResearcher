@@ -6,6 +6,7 @@ import httpx
 
 from research_engine.agents.critic import review
 from research_engine.agents.writer import write
+from research_engine.limits import BudgetedProviders, Limits
 from research_engine.providers import WebProviders
 from research_engine.sample import PASSAGES, QUESTION, UNSUPPORTED, SampleProviders
 from research_engine.workflow import build_graph
@@ -30,6 +31,11 @@ class ResearchTests(IsolatedAsyncioTestCase):
                 return httpx.Response(200, json={"results": [{
                     "title": source.title, "content": source.excerpt, "url": "https://example.org/library",
                 }]})
+            if request.url.path.endswith(":countTokens"):
+                self.assertIn("systemInstruction", body["generateContentRequest"])
+                self.assertEqual(body["generateContentRequest"]["model"], "models/test")
+                return httpx.Response(200, json={"totalTokens": 100})
+            self.assertEqual(body["generationConfig"]["maxOutputTokens"], 1024)
             self.assertEqual(request.url.path, "/v1beta/models/test:generateContent")
             self.assertEqual(request.headers["x-goog-api-key"], "model-key")
             instruction = body["systemInstruction"]["parts"][0]["text"]
@@ -41,7 +47,9 @@ class ResearchTests(IsolatedAsyncioTestCase):
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
             providers = WebProviders(client, "test", "model-key", "search-key")
-            state = await build_graph(providers).ainvoke({"question": QUESTION})
+            guarded = BudgetedProviders(providers, Limits())
+            state = await build_graph(guarded).ainvoke({"question": QUESTION})
+        self.assertEqual(guarded.tokens, 6 * (100 + 1024))
         self.assertEqual(peak, 3)
         self.assertEqual(calls, ["planner", "researcher", "researcher", "researcher", "critic", "writer"])
         self.assertIn(UNSUPPORTED, str(state["bundles"]))

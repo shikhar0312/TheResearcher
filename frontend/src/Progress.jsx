@@ -19,9 +19,9 @@ export default function Progress() {
     source.onmessage = ({ data }) => {
       const event = JSON.parse(data);
       setEvents(prior => prior.some(item => item.id === event.id) ? prior : [...prior, event]);
-      if (event.type === "run.completed" || event.type === "run.failed") {
+      if (["run.completed", "run.partial", "run.failed"].includes(event.type)) {
         source.close();
-        setConnection(event.type === "run.completed" ? "Complete" : "Interrupted");
+        setConnection({"run.completed": "Complete", "run.partial": "Partial report", "run.failed": "Interrupted"}[event.type]);
         setBusy(false);
       }
     };
@@ -36,6 +36,11 @@ export default function Progress() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: question ? JSON.stringify({ question }) : undefined,
       });
+      if (result.status === 429) {
+        setError((await result.json()).detail);
+        setBusy(false);
+        return;
+      }
       if (!result.ok) throw new Error();
       const next = await result.json();
       setEvents([]);
