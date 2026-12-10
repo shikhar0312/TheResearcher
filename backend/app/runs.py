@@ -10,6 +10,7 @@ from sqlalchemy import text
 from research_engine.limits import Limits
 from research_engine.sample import QUESTION, SampleProviders
 
+from .live import live_settings, traced_live_run
 from .research import run_research
 from .database import engine
 from .progress import frames, scripted_progress
@@ -46,6 +47,14 @@ def create_scripted_run(request: RunRequest, tasks: BackgroundTasks) -> Run:
 def create_sample_run(tasks: BackgroundTasks) -> Run:
     run = insert_run(RunRequest(question=QUESTION), "researching")
     tasks.add_task(run_research, run.id, run.question, SampleProviders())
+    return run
+
+
+@router.post("/live", status_code=201)
+def create_live_run(request: RunRequest, tasks: BackgroundTasks) -> Run:
+    settings, rates = live_settings()
+    run = insert_run(request, "researching")
+    tasks.add_task(traced_live_run, run.id, run.question, settings, rates)
     return run
 
 

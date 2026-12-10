@@ -50,7 +50,7 @@ API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET
 
 Choose **Run library sample** on the local web page. The question and three fictional source passages are fixed so the result is reproducible. The LangGraph planner, concurrent researchers, critic and writer run locally using deterministic provider responses. Open a numbered citation to inspect its passage. The researcher proposes that membership doubled; the critic excludes that claim because the supplied passages do not support it.
 
-The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The public-facing run controls currently use local fixtures. Live provider execution is scheduled after search and token limits are implemented. Run the provider-contract and evidence tests from `backend/` with `uv run --locked python -m unittest discover -s tests`.
+The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The React sample controls use local fixtures. The opt-in live API uses the same graph with provider tracing and budget enforcement. Run the provider-contract and evidence tests from `backend/` with `uv run --locked python -m unittest discover -s tests`.
 
 ## Local research limits
 
@@ -59,3 +59,18 @@ The local sample allows 3 research runs per development user per UTC day. Each r
 Before each model attempt, the backend reserves input tokens plus a 1,024-token output allowance. The sample uses synthetic input counts. The Gemini adapter requests a model-specific input count and sends the output cap with the generation request. Reservations include unsuccessful attempts and measure reserved capacity, not actual billed usage.
 
 Transient failures allow two retries with backoff, an eight-second attempt timeout and a 35-second deadline per stage. A partial report identifies the problem and preserves available evidence. The daily counter and run creation commit together in PostgreSQL. These values are local test defaults pending approval for live use.
+
+## Trace a live run
+
+The local library sample uses fixtures. For a real trace, configure the following in the ignored root `.env` after rotating any previously exposed credentials and approving the live limits. The live endpoint uses the same daily quota and per-run reservations as the sample.
+
+| Setting | Value |
+| --- | --- |
+| `LANGSMITH_PROJECT`, `LANGSMITH_API_KEY` | Destination LangSmith project and its workspace API key |
+| `GEMINI_MODEL`, `GEMINI_API_KEY` | Available Gemini model ID (without the `models/` prefix) and key |
+| `TAVILY_API_KEY` | Tavily search key |
+| `GEMINI_INPUT_USD_PER_MILLION`, `GEMINI_OUTPUT_USD_PER_MILLION` | Applicable USD rates per million input and output tokens for the selected model and tier |
+| `TAVILY_USD_PER_CREDIT` | Applicable USD per search credit |
+| `RESEARCH_LIVE_ENABLED` | Set to `true` to enable external calls and send questions, prompts, source passages and model outputs to the configured LangSmith workspace |
+
+Submit a question via **POST /api/runs/live** in the local API docs. Find the returned run UUID in the LangSmith project. Open its four agent spans to inspect timings and each nested provider attempt. Compare the summed Gemini token counts with `usage.provider.total_tokens` in the terminal SSE event. The estimate includes output and reasoning tokens and Tavily credits at the configured rates. Missing provider receipts leave the cost unknown. Reserved budget is reported separately.

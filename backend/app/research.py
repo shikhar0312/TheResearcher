@@ -1,5 +1,6 @@
 import logging
 
+from langsmith import trace
 from fastapi.concurrency import run_in_threadpool
 
 from research_engine.agents.writer import render_report
@@ -12,6 +13,13 @@ logger = logging.getLogger(__name__)
 
 
 async def run_research(run_id, question, providers, limits=Limits()):
+    with trace("Research run", run_id=run_id, inputs={"question": question},
+               metadata={"research_run_id": str(run_id)}) as span:
+        outcome = await execute_run(run_id, question, providers, limits)
+        span.set(outputs=outcome)
+
+
+async def execute_run(run_id, question, providers, limits):
     sequence = 1
     guarded = BudgetedProviders(providers, limits)
     issues = []
@@ -52,6 +60,9 @@ async def run_research(run_id, question, providers, limits=Limits()):
     else:
         kind, message = "run.completed", "Writer step complete"
     payload = {"message": message, "usage": {"search_attempts": guarded.searches, "reserved_tokens": guarded.tokens}}
+    if hasattr(providers, "usage"):
+        payload["usage"]["provider"] = providers.usage.summary()
     if report is not None:
         payload["report"] = report
     await run_in_threadpool(record_event, run_id, sequence, stage, kind, payload)
+    return {"outcome": kind, "usage": payload["usage"]}
