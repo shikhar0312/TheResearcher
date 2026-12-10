@@ -14,12 +14,20 @@ TheResearcher is a planned web application that turns a question into a cited re
 
 ## Run locally
 
-Use Python 3.12+ and Node.js 22.12+ with npm. From the repository root, start FastAPI in one terminal.
+Use Docker Compose, Python 3.12+ and Node.js 22.12+ with npm. From the repository root, create a local database password once, then start PostgreSQL. The named Docker volume retains data between restarts.
+
+```sh
+test -e .env || (umask 077 && echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env)
+docker compose up -d --wait db
+```
+
+Install backend dependencies, apply migrations and start FastAPI.
 
 ```sh
 cd backend
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m alembic upgrade head
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -31,4 +39,4 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173 and look for **Connected** under **Local research API**. Use **Check connection** to repeat the request. The current chapter requires no database or provider keys.
+Open http://127.0.0.1:5173 and look for **Connected** under **Local research API**. Use **Check connection** to repeat the request. The health check reports API availability. To check database persistence, open http://127.0.0.1:8000/docs and execute **POST /api/runs** with a question. Copy the returned ID, restart FastAPI, then execute **GET /api/runs/{run_id}**. The same question and creation time should appear. Each run belongs to a server-assigned local development user.
