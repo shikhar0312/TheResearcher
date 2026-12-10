@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import Progress from "./Progress.jsx";
 import "./style.css";
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
   return (
     <main>
       <h1>TheResearcher</h1>
+      <Progress />
       <section aria-label="Connection status">
         <h2>Local research API</h2>
         <p role="status">{status}</p>

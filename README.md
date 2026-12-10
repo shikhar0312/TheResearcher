@@ -40,3 +40,9 @@ npm run dev
 ```
 
 Open http://127.0.0.1:5173 and look for **Connected** under **Local research API**. Use **Check connection** to repeat the request. The health check reports API availability. To check database persistence, open http://127.0.0.1:8000/docs and execute **POST /api/runs** with a question. Copy the returned ID, restart FastAPI, then execute **GET /api/runs/{run_id}**. The same question and creation time should appear. Each run belongs to a server-assigned local development user.
+
+## Try live progress
+
+Open http://127.0.0.1:5173, enter a question, and select **Start scripted run**. Disconnect after the planner appears, wait a few seconds, and reconnect. The remaining stages appear in order. This local demonstration uses a single API process and scripted stages. Each event is saved in PostgreSQL before delivery.
+
+API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET /api/runs/{run_id}/events`. SSE frames use per-run numeric IDs. Reconnect with the last received ID in `Last-Event-ID`. An interrupted script produces a failure event on API restart.
