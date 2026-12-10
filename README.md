@@ -1,30 +1,15 @@
 # TheResearcher
 
-Welcome to **TheResearcher**! This is my final project.
+TheResearcher is a planned web application that turns a question into a cited research report. A planner divides the question into three to five parts. Researchers collect source material concurrently, a critic reviews the evidence, and a writer produces the report.
 
-## Overview
+## Project structure
 
-This application is a self-hostable research assistant that uses specialized AI agents to:
-- Search the web and analyze documents.
-- Gather evidence and provide precise, verifiable citations for every claim.
-- Draft comprehensive research reports.
-- Include a human-in-the-loop approval system, pausing for human review before finalizing any document.
+| Directory | Responsibility |
+| --- | --- |
+| `backend/app/` | FastAPI endpoints, user identity, quotas and progress streaming |
+| `backend/research_engine/` | LangGraph workflow and separate planner, researcher, critic and writer modules |
+| `frontend/` | Question form, live progress and cited report |
+| `evals/` | Repeatable questions and measured results |
+| `deploy/` | Container deployment configuration |
 
-## Architecture
-
-This project is divided into the following main components:
-*   **`backend/`**: The core AI logic, pipeline execution, and API server built in Python.
-*   **`frontend/`**: The web-based user interface.
-*   **`desktop/`**: A native desktop application wrapper.
-
-## Setup & Running Locally
-
-1. Create an environment file (`.env`) based on `.env.example`.
-2. To boot up the infrastructure (Postgres, Redis), run:
-   ```bash
-   docker compose up -d
-   ```
-3. Boot the API and frontend according to their individual directory setups.
-
----
-*Created by Shikhar Singh for the Final Project.*
+The rebuild is in architecture review. Implementation directories will appear as their chapters begin.
