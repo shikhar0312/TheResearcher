@@ -14,21 +14,20 @@ TheResearcher is a planned web application that turns a question into a cited re
 
 ## Run locally
 
-Use Docker Compose, Python 3.12+ and Node.js 22.12+ with npm. From the repository root, create a local database password once, then start PostgreSQL. The named Docker volume retains data between restarts.
+Use Docker Compose, uv and Node.js 22.12+ with npm. From the repository root, create a local database password once, then start PostgreSQL. The named Docker volume retains data between restarts.
 
 ```sh
 test -e .env || (umask 077 && echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env)
 docker compose up -d --wait db
 ```
 
-Install backend dependencies, apply migrations and start FastAPI.
+From the repository root, sync the backend with its committed lockfile, apply migrations and start FastAPI. uv manages Python 3.12 and the virtual environment.
 
 ```sh
 cd backend
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m alembic upgrade head
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv sync --locked
+uv run --locked alembic upgrade head
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Start React in another terminal from the repository root.
@@ -51,4 +50,4 @@ API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET
 
 Choose **Run library sample** on the local web page. The question and three fictional source passages are fixed so the result is reproducible. The LangGraph planner, concurrent researchers, critic and writer run locally using deterministic provider responses. Open a numbered citation to inspect its passage. The researcher proposes that membership doubled; the critic excludes that claim because the supplied passages do not support it.
 
-The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The public-facing run controls currently use local fixtures. Live provider execution is scheduled after search and token limits are implemented. Run the provider-contract and evidence tests from `backend/` with `.venv/bin/python -m unittest discover -s tests`.
+The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The public-facing run controls currently use local fixtures. Live provider execution is scheduled after search and token limits are implemented. Run the provider-contract and evidence tests from `backend/` with `uv run --locked python -m unittest discover -s tests`.

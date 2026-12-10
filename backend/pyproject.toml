@@ -1,0 +1,17 @@
+[project]
+name = "theresearcher-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn==0.54.0",
+    "alembic>=1.14,<2",
+    "SQLAlchemy>=2.0,<2.1",
+    "psycopg[binary]>=3.2,<4",
+    "python-dotenv>=1,<2",
+    "langgraph>=1,<2",
+    "httpx>=0.28,<1",
+]
+
+[tool.uv]
+package = false
