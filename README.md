@@ -46,3 +46,9 @@ Open http://127.0.0.1:5173 and look for **Connected** under **Local research API
 Open http://127.0.0.1:5173, enter a question, and select **Start scripted run**. Disconnect after the planner appears, wait a few seconds, and reconnect. The remaining stages appear in order. This local demonstration uses a single API process and scripted stages. Each event is saved in PostgreSQL before delivery.
 
 API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET /api/runs/{run_id}/events`. SSE frames use per-run numeric IDs. Reconnect with the last received ID in `Last-Event-ID`. An interrupted script produces a failure event on API restart.
+
+## Try a cited report
+
+Choose **Run library sample** on the local web page. The question and three fictional source passages are fixed so the result is reproducible. The LangGraph planner, concurrent researchers, critic and writer run locally using deterministic provider responses. Open a numbered citation to inspect its passage. The researcher proposes that membership doubled; the critic excludes that claim because the supplied passages do not support it.
+
+The same graph accepts the Gemini and Tavily HTTP adapters in `backend/research_engine/providers.py`. The public-facing run controls currently use local fixtures. Live provider execution is scheduled after search and token limits are implemented. Run the provider-contract and evidence tests from `backend/` with `.venv/bin/python -m unittest discover -s tests`.

@@ -10,38 +10,40 @@ from .database import engine
 STAGES = ("planner", "researcher", "critic", "writer")
 
 
-def interrupt_unfinished_scripts():
+def interrupt_unfinished_runs():
     with engine.begin() as db:
         db.execute(text("""
             WITH interrupted AS (
                 UPDATE research_runs SET status = 'failed'
-                WHERE status = 'scripted' RETURNING id
+                WHERE status IN ('scripted', 'researching') RETURNING id
             )
             INSERT INTO run_events (run_id, sequence, stage, event_type, payload)
             SELECT id, COALESCE((SELECT max(sequence) FROM run_events WHERE run_id = id), 0) + 1,
-                   'run', 'run.failed', jsonb_build_object('message', 'API restarted during the scripted run')
+                   'run', 'run.failed', jsonb_build_object('message', 'API restarted during the run')
             FROM interrupted
         """))
 
 
-def record_stage(run_id: UUID, sequence: int, stage: str, terminal: bool):
+def record_event(run_id: UUID, sequence: int, stage: str, kind: str, payload: dict):
     with engine.begin() as db:
         db.execute(text("""
             INSERT INTO run_events (run_id, sequence, stage, event_type, payload)
             VALUES (:run, :seq, :stage, :kind, CAST(:payload AS jsonb))
         """), {
             "run": run_id, "seq": sequence, "stage": stage,
-            "kind": "run.completed" if terminal else "stage.completed",
-            "payload": json.dumps({"message": f"{stage.capitalize()} step complete"}),
+            "kind": kind,
+            "payload": json.dumps(payload),
         })
-        if terminal:
-            db.execute(text("UPDATE research_runs SET status = 'completed' WHERE id = :id"), {"id": run_id})
+        if kind in ("run.completed", "run.failed"):
+            db.execute(text("UPDATE research_runs SET status = :status WHERE id = :id"),
+                       {"id": run_id, "status": "completed" if kind == "run.completed" else "failed"})
 
 
 async def scripted_progress(run_id: UUID):
     for seq, stage in enumerate(STAGES, start=1):
         await asyncio.sleep(1)
-        await run_in_threadpool(record_stage, run_id, seq, stage, seq == len(STAGES))
+        kind = "run.completed" if seq == len(STAGES) else "stage.completed"
+        await run_in_threadpool(record_event, run_id, seq, stage, kind, {"message": f"{stage.capitalize()} step complete"})
 
 
 def read_events(run_id: UUID, after: int):

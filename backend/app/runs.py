@@ -7,6 +7,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import text
 
+from research_engine.sample import QUESTION, SampleProviders
+
+from .research import run_research
 from .database import engine
 from .progress import frames, scripted_progress
 
@@ -35,6 +38,13 @@ def create_run(request: RunRequest) -> Run:
 def create_scripted_run(request: RunRequest, tasks: BackgroundTasks) -> Run:
     run = insert_run(request, "scripted")
     tasks.add_task(scripted_progress, run.id)
+    return run
+
+
+@router.post("/sample", status_code=201)
+def create_sample_run(tasks: BackgroundTasks) -> Run:
+    run = insert_run(RunRequest(question=QUESTION), "researching")
+    tasks.add_task(run_research, run.id, run.question, SampleProviders())
     return run
 
 
