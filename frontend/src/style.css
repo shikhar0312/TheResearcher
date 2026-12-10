@@ -124,8 +124,8 @@ textarea {
   resize: vertical;
 }
 textarea::placeholder { color: #607267; }
-.composer-actions { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .35rem; }
-.composer-actions p, .sample p, .stages p { color: var(--muted); font-size: .83rem; line-height: 1.5; }
+.composer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: .35rem; }
+.preview-note, .sample p, .stages p { color: var(--muted); font-size: .83rem; line-height: 1.5; }
 .button {
   display: inline-flex;
   align-items: center;
@@ -209,5 +209,4 @@ textarea::placeholder { color: #607267; }
   .workspace { padding: 1.35rem 1rem; }
   .workspace-heading { margin-bottom: 1.4rem; }
   .research-grid { grid-template-columns: minmax(0, 1fr); }
-  .composer-actions { flex-wrap: wrap; }
 }

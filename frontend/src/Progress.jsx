@@ -43,8 +43,11 @@ export default function Progress() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: question ? JSON.stringify({ question }) : undefined,
       });
-      if (result.status === 429) {
-        setError((await result.json()).detail);
+      if (result.status === 429 || result.status === 503) {
+        const { detail } = await result.json();
+        setError(result.status === 503 && endpoint === "/api/runs/live"
+          ? "Live research is unavailable. Check that RESEARCH_LIVE_ENABLED=true and the provider settings are filled in."
+          : detail);
         setBusy(false);
         return;
       }
@@ -68,6 +71,7 @@ export default function Progress() {
   }
 
   const finalEvent = events.at(-1);
+  const scriptedComplete = run?.status === "scripted" && finalEvent?.type === "run.completed";
   const finishedStages = new Set(events.map(event => event.stage));
   const nextStage = stages.find(stage => !finishedStages.has(stage.id));
 
@@ -79,15 +83,17 @@ export default function Progress() {
           <form onSubmit={event => {
             event.preventDefault();
             const question = new FormData(event.currentTarget).get("question").trim();
-            if (question) start("/api/runs/scripted", question);
+            if (question) start(event.nativeEvent.submitter?.value === "scripted" ? "/api/runs/scripted" : "/api/runs/live", question);
           }}>
             <label htmlFor="question">Research question</label>
             <textarea id="question" name="question" rows="3" required
-              placeholder="e.g. What makes a city easier to walk in?" />
+              placeholder="e.g. Why is Pluto classified as a dwarf planet?" />
             <div className="composer-actions">
-              <p>The scripted run shows agent progress.</p>
-              <button className="button button-primary" disabled={busy}>
-                Start scripted run <span aria-hidden="true">→</span>
+              <button type="submit" className="button button-primary" disabled={busy}>
+                Research question <span aria-hidden="true">→</span>
+              </button>
+              <button type="submit" value="scripted" className="button button-outline" disabled={busy}>
+                Preview progress
               </button>
             </div>
           </form>
@@ -114,6 +120,7 @@ export default function Progress() {
           {events.length > 0 && <ol className="event-list">
             {events.map(event => <li key={event.id}>{event.payload.message}</li>)}
           </ol>}
+          {scriptedComplete && <p className="preview-note">Preview complete. Use Research question to get a cited answer.</p>}
           {finalEvent?.payload.report && <Report report={finalEvent.payload.report} />}
           {busy && <button className="button button-outline" type="button" onClick={toggleStream}>
             {paused ? "Reconnect" : "Disconnect"}

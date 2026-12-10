@@ -42,7 +42,7 @@ Open http://127.0.0.1:5173 and look for **Connected** under **Local research API
 
 ## Try live progress
 
-Open http://127.0.0.1:5173, enter a question, and select **Start scripted run**. Disconnect after the planner appears, wait a few seconds, and reconnect. The remaining stages appear in order. This local demonstration uses a single API process and scripted stages. Each event is saved in PostgreSQL before delivery.
+Open http://127.0.0.1:5173, enter a question, and select **Preview progress**. Disconnect after the planner appears, wait a few seconds, and reconnect. The remaining stages appear in order. This local demonstration uses a single API process and scripted stages. Each event is saved in PostgreSQL before delivery.
 
 API clients create the demo with `POST /api/runs/scripted` and subscribe to `GET /api/runs/{run_id}/events`. SSE frames use per-run numeric IDs. Reconnect with the last received ID in `Last-Event-ID`. An interrupted script produces a failure event on API restart.
 
@@ -73,4 +73,4 @@ The local library sample uses fixtures. For a real trace, configure the followin
 | `TAVILY_USD_PER_CREDIT` | Applicable USD per search credit |
 | `RESEARCH_LIVE_ENABLED` | Set to `true` to enable external calls and send questions, prompts, source passages and model outputs to the configured LangSmith workspace |
 
-Submit a question via **POST /api/runs/live** in the local API docs. Find the returned run UUID in the LangSmith project. Open its four agent spans to inspect timings and each nested provider attempt. Compare the summed Gemini token counts with `usage.provider.total_tokens` in the terminal SSE event. The estimate includes output and reasoning tokens and Tavily credits at the configured rates. Missing provider receipts leave the cost unknown. Reserved budget is reported separately.
+Paste a question into the web app and select **Research question** to stream progress and read the cited report. API clients can also submit to **POST /api/runs/live**. Find the run by its question in the LangSmith project. Open its four agent spans to inspect timings and each nested provider attempt. Compare the summed Gemini token counts with `usage.provider.total_tokens` in the terminal SSE event. The estimate includes output and reasoning tokens and Tavily credits at the configured rates. Missing provider receipts leave the cost unknown. Reserved budget is reported separately.
