@@ -2,6 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import Report from "./Report.jsx";
 
+const stages = [
+  { id: "planner", name: "Plan", detail: "Break the question into smaller ones." },
+  { id: "researcher", name: "Research", detail: "Collect relevant passages." },
+  { id: "critic", name: "Review", detail: "Check claims against the evidence." },
+  { id: "writer", name: "Write", detail: "Assemble the cited findings." },
+];
+
 export default function Progress() {
   const [run, setRun] = useState(null);
   const [events, setEvents] = useState([]);
@@ -60,27 +67,77 @@ export default function Progress() {
     setPaused(!paused);
   }
 
-  return <section>
-    <h2>Cited research sample</h2>
-    <p>Explore a fictional library’s evening-hours pilot using three local source passages.</p>
-    <button disabled={busy} onClick={() => start("/api/runs/sample")}>Run library sample</button>
-    <h2>Scripted research run</h2>
-    <form onSubmit={e => {
-      e.preventDefault();
-      const question = new FormData(e.currentTarget).get("question").trim();
-      if (question) start("/api/runs/scripted", question);
-    }}>
-      <label htmlFor="question">Research question</label>
-      <textarea id="question" name="question" rows="2" required />
-      <button disabled={busy}>Start scripted run</button>
-    </form>
-    {error && <p role="alert">{error}</p>}
-    {run && <div>
-      <h3>{run.question}</h3>
-      <p role="status">{connection}</p>
-      <ol>{events.map(event => <li key={event.id}>{event.payload.message}</li>)}</ol>
-      {events.at(-1)?.payload.report && <Report report={events.at(-1).payload.report} />}
-      {busy && <button type="button" onClick={toggleStream}>{paused ? "Reconnect" : "Disconnect"}</button>}
-    </div>}
-  </section>;
+  const finalEvent = events.at(-1);
+  const finishedStages = new Set(events.map(event => event.stage));
+  const nextStage = stages.find(stage => !finishedStages.has(stage.id));
+
+  return (
+    <div className="research-grid">
+      <div className="research-main">
+        <section className="panel composer" aria-labelledby="question-title">
+          <h2 id="question-title">Start a research run</h2>
+          <form onSubmit={event => {
+            event.preventDefault();
+            const question = new FormData(event.currentTarget).get("question").trim();
+            if (question) start("/api/runs/scripted", question);
+          }}>
+            <label htmlFor="question">Research question</label>
+            <textarea id="question" name="question" rows="3" required
+              placeholder="e.g. What makes a city easier to walk in?" />
+            <div className="composer-actions">
+              <p>The scripted run shows agent progress.</p>
+              <button className="button button-primary" disabled={busy}>
+                Start scripted run <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+          {error && <p className="error-message" role="alert">{error}</p>}
+        </section>
+
+        <section className="panel sample" aria-labelledby="sample-title">
+          <span className="sample-icon" aria-hidden="true">❖</span>
+          <div>
+            <h2 id="sample-title">Library research sample</h2>
+            <p>See how a fictional library’s evening-hours pilot becomes a report with clickable citations.</p>
+          </div>
+          <button className="button button-outline" disabled={busy}
+            onClick={() => start("/api/runs/sample")}>
+            Run library sample <span aria-hidden="true">↗</span>
+          </button>
+        </section>
+
+        {run && <section className="panel run-panel" aria-labelledby="run-title">
+          <div className="run-heading">
+            <h2 id="run-title">{run.question}</h2>
+            <p className="run-status" data-status={connection} role="status">{connection}</p>
+          </div>
+          {events.length > 0 && <ol className="event-list">
+            {events.map(event => <li key={event.id}>{event.payload.message}</li>)}
+          </ol>}
+          {finalEvent?.payload.report && <Report report={finalEvent.payload.report} />}
+          {busy && <button className="button button-outline" type="button" onClick={toggleStream}>
+            {paused ? "Reconnect" : "Disconnect"}
+          </button>}
+        </section>}
+      </div>
+
+      <aside className="panel pipeline" aria-labelledby="pipeline-title">
+        <h2 id="pipeline-title">Research stages</h2>
+        <ol className="stages">
+          {stages.map((stage, index) => {
+            const done = finishedStages.has(stage.id);
+            const current = busy && !paused && run && nextStage?.id === stage.id;
+            return <li key={stage.id} data-state={done ? "complete" : current ? "active" : "pending"}
+              aria-current={current ? "step" : undefined}>
+              <span className="stage-marker" aria-hidden="true">{done ? "✓" : index + 1}</span>
+              <div>
+                <h3>{stage.name}{done && <span className="sr-only">, completed</span>}</h3>
+                <p>{stage.detail}</p>
+              </div>
+            </li>;
+          })}
+        </ol>
+      </aside>
+    </div>
+  );
 }

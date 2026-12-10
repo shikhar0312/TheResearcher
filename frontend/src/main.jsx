@@ -23,15 +23,39 @@ function App() {
   useEffect(() => { void checkHealth(); }, []);
 
   return (
-    <main>
-      <h1>TheResearcher</h1>
-      <Progress />
-      <section aria-label="Connection status">
-        <h2>Local research API</h2>
-        <p role="status">{status}</p>
-        <button disabled={status === "Checking"} onClick={checkHealth}>Check connection</button>
-      </section>
-    </main>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="/">
+          <span className="brand-mark" aria-hidden="true">✳</span>
+          <span>TheResearcher</span>
+        </a>
+
+        <nav aria-label="Workspace">
+          <a className="workspace-link" href="#workspace">
+            <span aria-hidden="true">▤</span> Research workspace
+          </a>
+        </nav>
+
+        <section className="connection" aria-label="Connection status">
+          <div className="connection-label">
+            <span className="status-dot" data-status={status} aria-hidden="true" />
+            <span>Local API</span>
+            <span role="status">{status}</span>
+          </div>
+          <button className="connection-button" disabled={status === "Checking"} onClick={checkHealth}>
+            Check connection <span aria-hidden="true">↻</span>
+          </button>
+        </section>
+      </aside>
+
+      <main id="workspace" className="workspace">
+        <header className="workspace-heading">
+          <h1>Research workspace</h1>
+          <p>Follow a question from the research plan to the passages behind each finding.</p>
+        </header>
+        <Progress />
+      </main>
+    </div>
   );
 }
 
